@@ -587,3 +587,19 @@ CI must run backend tests + frontend typecheck, lint, test, and build. Productio
 | Pickup time | `orders.pickup_at` (required at checkout) | still **no** delivery addresses |
 
 Adding a feature SHOULD follow this spec; deviations require updating this document.
+
+---
+
+## 10. Deployment (containers)
+
+One server runs Docker Engine with five containers (`deploy/compose.yaml`); only the proxy is published.
+
+| Container | Image | Role |
+|-----------|-------|------|
+| proxy | `caddy:2.11-alpine` + `deploy/Caddyfile` | TLS (Caddy issues and renews the certificate for `SITE_ADDRESS`); `/ws` to the API's realtime listener, everything else to the web app; overwrites `X-Real-IP` with the visitor's address, which the BFF reads first (`lib/server/client-ip.ts`) |
+| web | `frontend/Dockerfile` (Next.js `output: "standalone"`, Node 26, non-root) | storefront, dashboards and the BFF; `NEXT_PUBLIC_*` are build arguments because they are inlined into the browser bundle; `BOMS_BACKEND_URL` is `http://api:8080` |
+| api | `backend/Dockerfile` (static binaries on distroless, non-root) | REST on 8080 and the realtime listener on 8081, both reachable only inside the network; `REALTIME_TRUSTED_PROXIES` names the proxy's fixed address (172.30.0.2), outside the range Docker gives the other containers |
+| worker | same image, entrypoint `/app/worker` | outbox sweeper, order jobs, email and promotion queues |
+| redis | `redis:8-alpine` | append-only file on a volume and `maxmemory-policy noeviction` (see Order emails) |
+
+PostgreSQL is Neon (TLS from the API and the worker) and the language model is the bakery's Ollama over HTTPS; neither runs in a container. The server keeps `deploy/backend.env` and `deploy/web.env` (ignored by git), made from the two `.env.example` files with `APP_ENV=production`; `config.Validate` refuses a production start without TLS settings, secure cookies, live PayPal and the other guards of §4. Migrations are applied before a release from an operator machine with Atlas (`atlas migrate apply`), not by a container.

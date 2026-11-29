@@ -1,0 +1,16 @@
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	# The push-only realtime listener; a socket is admitted by a single-use ticket.
+	handle /ws {
+		reverse_proxy api:8081
+	}
+
+	handle {
+		reverse_proxy web:3000 {
+			# The web app takes the visitor's address from X-Real-IP first, so the
+			# edge replaces any copy the browser sent (lib/server/client-ip.ts).
+			header_up X-Real-IP {remote_host}
+		}
+	}
+}

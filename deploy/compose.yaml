@@ -1,0 +1,101 @@
+# The production deployment: one server, five containers (ARCHITECTURE.md §10).
+# Only the proxy is published. PostgreSQL is Neon, reached over TLS from the API
+# and the worker; the language model is the bakery's own Ollama, over HTTPS.
+#
+# Beside this file the server keeps two settings files, never committed:
+#   backend.env  from backend/.env.example (APP_ENV=production)
+#   web.env      from frontend/.env.example (INTERNAL_PROXY_SECRET = HTTP_INTERNAL_SECRET)
+# and exports SITE_ADDRESS (the domain name) and the NEXT_PUBLIC_* values of
+# web.env, which the web image needs when it is built:
+#   docker compose -f deploy/compose.yaml up -d --build
+name: boms
+
+services:
+  # Terminates TLS (certificates are issued and renewed by Caddy), passes the
+  # realtime path to the API's listener and everything else to the web app.
+  proxy:
+    image: caddy:2.11-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS to the site's domain name}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      default:
+        ipv4_address: 172.30.0.2
+    depends_on:
+      - web
+      - api
+
+  web:
+    build:
+      context: ../frontend
+      args:
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:?}
+        NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME: ${NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME:?}
+        NEXT_PUBLIC_CLOUDINARY_UPLOAD_FOLDER: ${NEXT_PUBLIC_CLOUDINARY_UPLOAD_FOLDER:-}
+    image: boms-web
+    restart: unless-stopped
+    env_file: web.env
+    environment:
+      BOMS_BACKEND_URL: http://api:8080
+
+  api:
+    build: ../backend
+    image: boms-backend
+    restart: unless-stopped
+    env_file: backend.env
+    environment:
+      HTTP_HOST: 0.0.0.0
+      REALTIME_ADDR: 0.0.0.0:8081
+      # The proxy's X-Forwarded-For names the visitor of a realtime socket.
+      REALTIME_TRUSTED_PROXIES: 172.30.0.2/32
+      REDIS_ADDR: redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  worker:
+    build: ../backend
+    image: boms-backend
+    entrypoint: ["/app/worker"]
+    restart: unless-stopped
+    env_file: backend.env
+    environment:
+      REDIS_ADDR: redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  # Holds sessions, rate limits, the event bus and the email queue. The queue
+  # must survive a restart and never be evicted: an evicted task is an email lost.
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+# The proxy's fixed address lies outside the range given to the other containers.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+          ip_range: 172.30.0.128/25
+
+volumes:
+  caddy-data:
+  caddy-config:
+  redis-data:

@@ -75,6 +75,8 @@ const contentSecurityPolicy = buildContentSecurityPolicy();
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // A self-contained server for the container image (frontend/Dockerfile).
+  output: "standalone",
   reactStrictMode: true,
   reactCompiler: true,
   cacheComponents: true,

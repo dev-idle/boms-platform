@@ -17,6 +17,7 @@ tmp/
 .env
 .env.local
 .env.*.local
+deploy/*.env
 
 # IDE
 .idea/
