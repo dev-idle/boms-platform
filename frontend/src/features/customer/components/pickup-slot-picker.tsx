@@ -34,12 +34,10 @@ function periodOf(value: string): Period {
 export type PickupSlotOption = {
   /** The slot start as a bakery-local `datetime-local` value. */
   value: string;
-  /** The time, with the reason when checkout would refuse it. */
-  label: string;
+  /** Why checkout would refuse it: full, or too soon for these items. Null when it can be chosen. */
+  reason: string | null;
   /** The slot holds as many orders as it takes. */
   full: boolean;
-  /** Checkout would refuse it: full, or too soon for these items. */
-  disabled: boolean;
 };
 
 type PickupSlotPickerProps = {
@@ -67,7 +65,7 @@ type PickupSlotPickerProps = {
 /**
  * A row of the days these items can be collected on, then the chosen day's
  * slots as buttons, one part of the day at a time so a long day stays short;
- * a full or too-soon slot is greyed and struck through, its reason in its name.
+ * a full or too-soon slot is greyed and struck through, its reason under the time.
  */
 export function PickupSlotPicker({
   day,
@@ -94,7 +92,7 @@ export function PickupSlotPicker({
   const has = (key: Period | null): key is Period => periods.some((period) => period.key === key);
   const chosenPeriod = slot ? periodOf(slot) : null;
   const openPeriod = periods.find((period) =>
-    slots.some((option) => !option.disabled && periodOf(option.value) === period.key),
+    slots.some((option) => option.reason === null && periodOf(option.value) === period.key),
   )?.key;
   const shownPeriod = has(askedPeriod) ? askedPeriod : has(chosenPeriod) ? chosenPeriod : (openPeriod ?? periods[0]?.key);
   const shownSlots = slots.filter((option) => periodOf(option.value) === shownPeriod);
@@ -154,7 +152,7 @@ export function PickupSlotPicker({
             {periods.length > 1 ? (
               <div aria-label="Part of the day" className="pickup-periods" role="group">
                 {periods.map((period) => {
-                  const open = slots.filter((option) => !option.disabled && periodOf(option.value) === period.key).length;
+                  const open = slots.filter((option) => option.reason === null && periodOf(option.value) === period.key).length;
                   return (
                     <button
                       aria-pressed={period.key === shownPeriod}
@@ -184,16 +182,17 @@ export function PickupSlotPicker({
                 const selected = option.value === slot;
                 return (
                   <button
-                    aria-label={option.label}
                     aria-pressed={selected}
                     className={cn("pickup-slot", selected && "pickup-slot--selected")}
-                    disabled={disabled || option.disabled}
+                    disabled={disabled || option.reason !== null}
                     key={option.value}
                     onClick={() => onSlotChange(option.value)}
-                    title={option.disabled ? option.label : undefined}
                     type="button"
                   >
-                    {formatPickupWallTime(bakeryPickupISOFromLocalInput(option.value))}
+                    <span className="pickup-slot__time">
+                      {formatPickupWallTime(bakeryPickupISOFromLocalInput(option.value))}
+                    </span>
+                    {option.reason ? <span className="pickup-slot__reason">{option.reason}</span> : null}
                   </button>
                 );
               })}

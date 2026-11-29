@@ -5,7 +5,6 @@ import { useState } from "react";
 import { PICKUP_COPY } from "@/constants/pickup";
 import { useNow } from "@/lib/hooks/use-now";
 import type { Fulfillment } from "@/lib/schemas/order";
-import { clockToMinutes, formatClockMinutes } from "@/lib/validation/clock";
 import {
   bakeryDayOf,
   bakeryPickupISOFromLocalInput,
@@ -46,10 +45,8 @@ function slotOptions(
     .filter(({ starts_at }) => new Date(starts_at).getTime() > now.getTime())
     .map(({ starts_at, full }) => {
       const value = formatPickupLocalInputValue(new Date(starts_at));
-      const time = formatClockMinutes(clockToMinutes(value.slice(11)));
       const tooSoon = pickupProblem(value, pickupWindow, now, items) !== null;
-      const reason = full ? PICKUP_COPY.full : tooSoon ? PICKUP_COPY.tooSoon : null;
-      return { value, label: reason ? `${time} · ${reason}` : time, full, disabled: full || tooSoon };
+      return { value, reason: full ? PICKUP_COPY.full : tooSoon ? PICKUP_COPY.tooSoon : null, full };
     });
 }
 
@@ -106,7 +103,7 @@ export function usePickupChoice(fulfillment: Fulfillment, pending: boolean) {
     pickupWindow && dayMessage === null && slotsQuery.data?.date === day
       ? slotOptions(slotsQuery.data.slots, pickupWindow, now, items)
       : [];
-  const slot = chosenSlot ?? slots.find((option) => !option.disabled)?.value ?? "";
+  const slot = chosenSlot ?? slots.find((option) => option.reason === null)?.value ?? "";
 
   function slotProblem(): string | null {
     if (!pickupWindow || dayMessage !== null || loadingSlots) {
