@@ -69,7 +69,7 @@ export function AssistantChat({ chat, signedIn, onTalkToStaff }: AssistantChatPr
         placeholder="Ask a question…"
         onSend={(input, sent) => void chat.ask(input, sent)}
       />
-      <p className="assistant-panel__notice">Answers are written automatically and can be wrong.</p>
+      <p className="assistant-panel__notice">Answers are written by AI and can be wrong.</p>
     </>
   );
 }
