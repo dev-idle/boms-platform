@@ -76,6 +76,22 @@ func TestProductRepository_ListGallery_Integration(t *testing.T) {
 			"a product with no images returns an empty gallery, never a null array")
 	})
 
+	t.Run("catalog_search_matches_every_word_in_any_order", func(t *testing.T) {
+		for search, want := range map[string]int{
+			"tart unphotographed": 1,
+			"tart":                2,
+			"tart eclair":         0,
+		} {
+			rows, err := products.CatalogList(ctx, port.CatalogListProductsParams{Limit: 20, Search: &search})
+			require.NoError(t, err)
+			count, err := products.CatalogListCount(ctx, nil, &search)
+			require.NoError(t, err)
+
+			assert.Len(t, rows, want, search)
+			assert.Equal(t, int64(want), count, search)
+		}
+	})
+
 	t.Run("the_cart_lookup_returns_the_same_gallery", func(t *testing.T) {
 		rows, err := products.CatalogGetByIDs(ctx, []uuid.UUID{withImages.ID, withoutImages.ID})
 		require.NoError(t, err)

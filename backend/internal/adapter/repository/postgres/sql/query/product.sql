@@ -155,10 +155,14 @@ FROM (
         sqlc.narg('category_id')::uuid IS NULL
         OR p.category_id = sqlc.narg('category_id')::uuid
       )
+      -- Every word of the search has to appear, in any order: "custom cake"
+      -- finds "Custom Celebration Cake".
       AND (
         sqlc.narg('search')::text IS NULL
-        OR p.name ILIKE '%' || sqlc.narg('search')::text || '%'
-        OR p.slug ILIKE '%' || sqlc.narg('search')::text || '%'
+        OR (p.name || ' ' || p.slug) ILIKE ALL (
+          SELECT '%' || word || '%'
+          FROM regexp_split_to_table(sqlc.narg('search')::text, '\s+') AS word
+        )
       )
     ORDER BY c.sort_order ASC, p.name ASC
     LIMIT $1 OFFSET $2
@@ -182,8 +186,10 @@ WHERE p.deleted_at IS NULL
   )
   AND (
     sqlc.narg('search')::text IS NULL
-    OR p.name ILIKE '%' || sqlc.narg('search')::text || '%'
-    OR p.slug ILIKE '%' || sqlc.narg('search')::text || '%'
+    OR (p.name || ' ' || p.slug) ILIKE ALL (
+      SELECT '%' || word || '%'
+      FROM regexp_split_to_table(sqlc.narg('search')::text, '\s+') AS word
+    )
   );
 
 -- name: CatalogGetProductsByIDs :many

@@ -340,10 +340,14 @@ type Querier interface {
 	//          $3::uuid IS NULL
 	//          OR p.category_id = $3::uuid
 	//        )
+	//        -- Every word of the search has to appear, in any order: "custom cake"
+	//        -- finds "Custom Celebration Cake".
 	//        AND (
 	//          $4::text IS NULL
-	//          OR p.name ILIKE '%' || $4::text || '%'
-	//          OR p.slug ILIKE '%' || $4::text || '%'
+	//          OR (p.name || ' ' || p.slug) ILIKE ALL (
+	//            SELECT '%' || word || '%'
+	//            FROM regexp_split_to_table($4::text, '\s+') AS word
+	//          )
 	//        )
 	//      ORDER BY c.sort_order ASC, p.name ASC
 	//      LIMIT $1 OFFSET $2
@@ -368,8 +372,10 @@ type Querier interface {
 	//    )
 	//    AND (
 	//      $2::text IS NULL
-	//      OR p.name ILIKE '%' || $2::text || '%'
-	//      OR p.slug ILIKE '%' || $2::text || '%'
+	//      OR (p.name || ' ' || p.slug) ILIKE ALL (
+	//        SELECT '%' || word || '%'
+	//        FROM regexp_split_to_table($2::text, '\s+') AS word
+	//      )
 	//    )
 	CatalogListProductsCount(ctx context.Context, arg CatalogListProductsCountParams) (int64, error)
 	// Rows another sweeper already holds are skipped, not waited on, so two workers
