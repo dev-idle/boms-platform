@@ -89,17 +89,16 @@ afterEach(() => {
 });
 
 describe("createRealtimeConnection", () => {
-  it("redeems a ticket and goes live, then asks listeners to resync", async () => {
+  it("redeems a ticket and, once the socket opens, asks listeners to resync", async () => {
     const t = setup();
     t.connection.retain(t.listener);
     await settle();
 
     expect(t.latest().url).toBe("ws://localhost:8081/ws?ticket=ticket-1");
-    expect(t.connection.getStatus()).toBe("connecting");
+    expect(t.listener.onResync).not.toHaveBeenCalled();
 
     t.latest().open();
 
-    expect(t.connection.getStatus()).toBe("live");
     expect(t.listener.onResync).toHaveBeenCalledTimes(1);
   });
 
@@ -135,7 +134,7 @@ describe("createRealtimeConnection", () => {
     expect(t.listener.onEvent).not.toHaveBeenCalled();
   });
 
-  it("re-tickets at once when the server asks, staying live", async () => {
+  it("re-tickets at once when the server asks", async () => {
     const t = setup();
     t.connection.retain(t.listener);
     await settle();
@@ -144,7 +143,6 @@ describe("createRealtimeConnection", () => {
     t.latest().drop(4001);
     await settle();
 
-    expect(t.connection.getStatus()).toBe("live");
     expect(t.sockets).toHaveLength(2);
     expect(t.latest().url).toContain("ticket=ticket-2");
   });
@@ -157,7 +155,6 @@ describe("createRealtimeConnection", () => {
 
     t.failTickets(new Error("ticket refused"));
     t.latest().drop(1006);
-    expect(t.connection.getStatus()).toBe("reconnecting");
 
     await vi.advanceTimersByTimeAsync(499);
     expect(t.requestTicket).toHaveBeenCalledTimes(1);
@@ -172,7 +169,6 @@ describe("createRealtimeConnection", () => {
     expect(t.requestTicket).toHaveBeenCalledTimes(3);
 
     t.latest().open();
-    expect(t.connection.getStatus()).toBe("live");
     expect(t.listener.onResync).toHaveBeenCalledTimes(2);
 
     t.latest().drop(1001);
@@ -210,7 +206,6 @@ describe("createRealtimeConnection", () => {
     releaseAgain();
     await vi.advanceTimersByTimeAsync(1_000);
     expect(t.latest().closedWith).toBe(1000);
-    expect(t.connection.getStatus()).toBe("idle");
 
     // Its close does not trigger a reconnect.
     t.latest().drop(1000);
@@ -234,31 +229,13 @@ describe("createRealtimeConnection", () => {
     expect(t.sockets).toHaveLength(0);
   });
 
-  it("tells status subscribers about every change", async () => {
-    const t = setup();
-    const onChange = vi.fn();
-    const unsubscribe = t.connection.subscribeStatus(onChange);
-    t.connection.retain(t.listener);
-    await settle();
-    t.latest().open();
-    t.latest().drop(1006);
-
-    // idle → connecting → live → reconnecting
-    expect(onChange).toHaveBeenCalledTimes(3);
-    unsubscribe();
-    t.connection.resume();
-    await settle();
-    t.latest().open();
-    expect(onChange).toHaveBeenCalledTimes(3);
-  });
-
   it("stays down after a ticket error no retry can fix, until retained again", async () => {
     const t = setup();
     t.failTickets(new FatalError("signed out"));
     const release = t.connection.retain(t.listener);
     await settle();
 
-    expect(t.connection.getStatus()).toBe("idle");
+    expect(t.sockets).toHaveLength(0);
     await vi.advanceTimersByTimeAsync(60_000);
     expect(t.requestTicket).toHaveBeenCalledTimes(1);
 
@@ -276,7 +253,7 @@ describe("createRealtimeConnection", () => {
     t.connection.retain(t.listener);
     await settle();
 
-    expect(t.connection.getStatus()).toBe("reconnecting");
+    expect(t.sockets).toHaveLength(0);
     t.refuseSockets(false);
     await vi.advanceTimersByTimeAsync(500);
     expect(t.sockets).toHaveLength(1);

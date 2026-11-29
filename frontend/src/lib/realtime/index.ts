@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient, type QueryKey } from "@tanstack/react-query";
-import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent } from "react";
 
 import { browserRequest } from "@/lib/browser-api-client";
 import { isApiError } from "@/lib/errors";
@@ -11,15 +11,12 @@ import {
   createRealtimeConnection,
   type RealtimeConnection,
   type RealtimeListener,
-  type RealtimeStatus,
 } from "./connection";
 import {
   realtimeTicketSchema,
   type RealtimeEvent,
   type RealtimeTicket,
 } from "./events";
-
-export type { RealtimeStatus } from "./connection";
 
 const TICKET_TIMEOUT_MS = 10_000;
 
@@ -90,12 +87,4 @@ export function useLiveQueries(
     onEvent: (event) => invalidate(keysForEvent(event)),
     onResync: () => invalidate(resyncKeys),
   });
-}
-
-export function useRealtimeStatus(): RealtimeStatus {
-  return useSyncExternalStore(
-    (onChange) => tabConnection().subscribeStatus(onChange),
-    () => tabConnection().getStatus(),
-    () => "idle",
-  );
 }

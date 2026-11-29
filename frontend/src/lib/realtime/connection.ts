@@ -6,12 +6,6 @@ import {
   type RealtimeTicket,
 } from "./events";
 
-/**
- * What the tab tells the user. "idle" means nothing asked for pushes, or the
- * server refused this tab for good; a planned re-ticket keeps showing "live".
- */
-export type RealtimeStatus = "idle" | "connecting" | "live" | "reconnecting";
-
 export type RealtimeListener = {
   onEvent: (event: RealtimeEvent) => void;
   /** Events may have been missed: refetch everything this listener shows. */
@@ -36,8 +30,6 @@ export type RealtimeConnection = {
   retain: (listener: RealtimeListener) => () => void;
   /** Skips a pending reconnect wait, e.g. when the tab comes back. */
   resume: () => void;
-  getStatus: () => RealtimeStatus;
-  subscribeStatus: (onChange: () => void) => () => void;
 };
 
 /** The server wants a new ticket: session rotated or ended, or lifetime reached. */
@@ -75,8 +67,6 @@ export function createRealtimeConnection({
   random = Math.random,
 }: RealtimeConnectionDeps): RealtimeConnection {
   const listeners = new Set<RealtimeListener>();
-  const statusListeners = new Set<() => void>();
-  let status: RealtimeStatus = "idle";
   let running = false;
   let attempt = 0;
   let socket: RealtimeSocket | null = null;
@@ -84,16 +74,6 @@ export function createRealtimeConnection({
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let releaseTimer: ReturnType<typeof setTimeout> | null = null;
   let openTimer: ReturnType<typeof setTimeout> | null = null;
-
-  function setStatus(next: RealtimeStatus) {
-    if (status === next) {
-      return;
-    }
-    status = next;
-    for (const onChange of statusListeners) {
-      onChange();
-    }
-  }
 
   function resyncAll() {
     for (const listener of listeners) {
@@ -115,7 +95,6 @@ export function createRealtimeConnection({
   }
 
   function scheduleRetry() {
-    setStatus("reconnecting");
     retryTimer = setTimeout(() => void connect(), reconnectDelay(attempt, random));
     attempt += 1;
   }
@@ -147,7 +126,6 @@ export function createRealtimeConnection({
       }
       clearOpenTimer();
       attempt = 0;
-      setStatus("live");
       // What changed while no socket was open is only known by asking again.
       resyncAll();
     };
@@ -201,7 +179,6 @@ export function createRealtimeConnection({
   function start() {
     running = true;
     attempt = 0;
-    setStatus("connecting");
     void connect();
   }
 
@@ -218,7 +195,6 @@ export function createRealtimeConnection({
     const ws = socket;
     socket = null;
     ws?.close(CLOSE_NORMAL);
-    setStatus("idle");
   }
 
   function stop() {
@@ -249,13 +225,6 @@ export function createRealtimeConnection({
       }
       clearTimeout(retryTimer);
       void connect();
-    },
-    getStatus: () => status,
-    subscribeStatus(onChange) {
-      statusListeners.add(onChange);
-      return () => {
-        statusListeners.delete(onChange);
-      };
     },
   };
 }

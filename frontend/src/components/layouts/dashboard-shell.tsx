@@ -33,8 +33,6 @@ type DashboardShellProps = {
   profileHref: string;
   navItems: readonly DashboardNavItem[];
   roleLabel: string;
-  /** Shown under the role label, e.g. whether pushed updates reach this tab. */
-  sidebarStatus?: ReactNode;
   children: ReactNode;
 };
 
@@ -49,7 +47,6 @@ export function DashboardShell({
   profileHref,
   navItems,
   roleLabel,
-  sidebarStatus,
   children,
 }: DashboardShellProps) {
   const pathname = usePathname();
@@ -110,10 +107,7 @@ export function DashboardShell({
           {waiting > 0 && !menuOpen ? <span className="dashboard-nav-count">{waiting}</span> : null}
         </button>
         <BrandLogo className="dashboard-sidebar-logo" href={homeHref} size="sm" />
-        <div className="dashboard-topbar__meta">
-          {sidebarStatus}
-          <p className="dashboard-sidebar-role">{roleLabel}</p>
-        </div>
+        <p className="dashboard-sidebar-role dashboard-topbar__role">{roleLabel}</p>
       </div>
       {menuOpen ? (
         <button aria-label="Close menu" className="dashboard-scrim" type="button" onClick={() => setMenuOpenAt(null)} />
@@ -133,7 +127,6 @@ export function DashboardShell({
             size="sm"
           />
           <p className="dashboard-sidebar-role">{roleLabel}</p>
-          {sidebarStatus}
         </div>
         {/* No visible "Menu" heading — the named landmark serves assistive tech. */}
         <nav aria-label="Dashboard" className="dashboard-nav">

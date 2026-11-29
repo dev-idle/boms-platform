@@ -206,7 +206,7 @@ features/<slice>/
 | Password complexity (forms) | `lib/validation/password.ts` (`newPasswordZodString`) |
 | Internal dashboard chrome | `components/layouts/dashboard-shell.tsx` (+ role shells) |
 | Auth refresh / session | `lib/auth/` + `lib/schemas/auth.ts` (`refreshResponseSchema`) |
-| Realtime push | `lib/realtime/` (socket, `useLiveQueries`, `LiveIndicator` status) + per slice `<slice>QueryKeysForEvent` in `hooks/query-options.ts` and `<Slice>LiveUpdates` mounted in the role layout |
+| Realtime push | `lib/realtime/` (socket, `useLiveQueries`) + per slice `<slice>QueryKeysForEvent` in `hooks/query-options.ts` and `<Slice>LiveUpdates` mounted in the role layout |
 | RSC auth bootstrap | `features/auth/server.ts` → `provider/auth-bootstrap.tsx` (not `@/features/auth` barrel) |
 | Validation messages | `lib/validation/messages.ts` |
 | Identity API | `features/user` owns `GET /me`, the personal data export `GET /me/export` and asking for a new confirmation link `POST /me/email-verification` |
@@ -339,7 +339,7 @@ URL path parsing for folder checks is duplicated in `backend/internal/domain/med
 | Promotions | `features/manager` promotions pages + `features/auth` unsubscribe page + the consent box at sign-up and on the customer profile (FE) + `domain/promotion` + `usecase/manager_promotion` + `usecase/promotion_email` (worker) + `usecase/unsubscribe` + `service/notification.PromotionEmails` (BE) — `/manager/promotions` (list, send), `/manager/promotions/audience`, public `POST /promotions/unsubscribe`; consent on `customer_profiles.marketing_consent_at` through `PATCH /me` and sign-up |
 | Reviews | `features/customer` order page reviews + `features/catalog` product reviews + `features/manager` reviews page + `components/ui/rating-stars` (FE) + `domain/review` + `usecase/review` + `usecase/manager_review` (BE) — `/orders/:id/reviews` (read, write), public `/catalog/products/:id/reviews`, `/manager/reviews`, `/manager/reviews/summary`, `PATCH /manager/reviews/:id` |
 | Order incidents | `features/staff` report dialog + `features/manager` incidents page + `lib/schemas/incident` (FE) + `domain/order/incident.go` + `usecase/order_incident` (recorded inside the moves that cause them) + `usecase/staff_order_incident` + `usecase/manager_incident` + `adapter/repository/postgres/order_incident_repository.go` (BE) — `POST /staff/orders/:id/incidents`, `/manager/incidents?week=&type=`, `/manager/incidents/summary?week=` |
-| Operations dashboard | `features/manager` home (`/manager`) + the manager's `LiveIndicator` (FE) + `usecase/manager_operations` + `adapter/repository/postgres/operations_repository.go`, production time from `sales_report_repository.go` (BE) — `/manager/operations` |
+| Operations dashboard | `features/manager` home (`/manager`) (FE) + `usecase/manager_operations` + `adapter/repository/postgres/operations_repository.go`, production time from `sales_report_repository.go` (BE) — `/manager/operations` |
 | Sales reports | `features/manager` reports page, `lib/dom/save-file` (FE) + `usecase/manager_sales_report` + `adapter/repository/postgres/sales_report_repository.go` (BE) — `/manager/reports/sales?from=&to=&group=` |
 | Engagement report | `features/manager` engagement page (FE) + `usecase/manager_engagement` + `adapter/repository/postgres/engagement_repository.go` (BE) — `/manager/engagement` |
 | Customer cart & checkout | `features/customer` (FE) + `usecase/cart` + `usecase/order` (BE) — `/cart/*`, `/orders/*` (session + server pricing; **pickup-only**, see below) |

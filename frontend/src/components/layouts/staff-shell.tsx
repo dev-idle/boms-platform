@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 
-import { LiveIndicator } from "@/components/ui/live-indicator";
 import { ROUTE } from "@/constants/routes";
 import { useStaffConversationCounts } from "@/features/staff";
 
@@ -36,7 +35,6 @@ export function StaffShell({ children }: StaffShellProps) {
       navItems={navItems}
       profileHref={ROUTE.staff.account.profile}
       roleLabel="Staff"
-      sidebarStatus={<LiveIndicator />}
     >
       {children}
     </DashboardShell>
