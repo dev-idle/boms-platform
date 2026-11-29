@@ -149,8 +149,14 @@ func seedProductsInto(
 				LeadTime:       time.Duration(seed.LeadTimeMinutes) * time.Minute,
 				IsCustomizable: len(seed.Options) > 0,
 			})
-			if err != nil || len(seed.Options) == 0 {
+			if err != nil {
 				return err
+			}
+			if err := repo.ReplaceProductImages(txCtx, product.ID, []string{seed.ImageURL}); err != nil {
+				return err
+			}
+			if len(seed.Options) == 0 {
+				return nil
 			}
 			options, err := seedOptions(seed.Options)
 			if err != nil {
@@ -213,10 +219,12 @@ func seedCombosInto(
 		}
 
 		startsAt, endsAt := windowRange(seed.Window, now)
+		imageURL := seed.ImageURL
 		combo, err := repo.Create(ctx, port.CreateComboParams{
 			Name:       seed.Name,
 			Slug:       seed.Slug,
 			PriceCents: bundlePriceCents(sumCents, seed.DiscountPercent),
+			ImageURL:   &imageURL,
 			StartsAt:   startsAt,
 			EndsAt:     endsAt,
 			IsActive:   seed.IsActive,

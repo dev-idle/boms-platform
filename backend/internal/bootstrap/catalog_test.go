@@ -1,6 +1,7 @@
 package bootstrap
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -94,9 +95,11 @@ func TestSeedDataIsInternallyConsistent(t *testing.T) {
 		_, known := categories[product.CategorySlug]
 		assert.True(t, known, "product %q points at unknown category %q", product.Slug, product.CategorySlug)
 		assert.Positive(t, product.PriceCents, "product %q needs a price", product.Slug)
+		assert.True(t, strings.HasPrefix(product.ImageURL, seedPhotos), "product %q needs a photo", product.Slug)
 	}
 
 	for _, combo := range seedCombos {
+		assert.True(t, strings.HasPrefix(combo.ImageURL, seedPhotos), "combo %q needs a photo", combo.Slug)
 		seen := make(map[string]struct{}, len(combo.Items))
 		for _, item := range combo.Items {
 			_, duplicate := seen[item.ProductSlug]
