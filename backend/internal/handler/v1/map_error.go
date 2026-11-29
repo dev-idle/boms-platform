@@ -107,6 +107,8 @@ func writeMapUsecaseError(c fiber.Ctx, err error) error {
 		return writeAppError(c, apperrors.ErrCodeExists)
 	case errors.Is(err, domaindiscount.ErrInactive):
 		return writeAppError(c, apperrors.ErrDiscountInactive)
+	case errors.Is(err, domaindiscount.ErrNotStarted):
+		return writeAppError(c, apperrors.ErrDiscountNotStarted)
 	case errors.Is(err, domaindiscount.ErrExpired):
 		return writeAppError(c, apperrors.ErrDiscountExpired)
 	case errors.Is(err, domaindiscount.ErrExhausted):

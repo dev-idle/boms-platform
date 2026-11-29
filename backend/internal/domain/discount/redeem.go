@@ -13,7 +13,10 @@ func ValidateRedeemable(code *Code, now time.Time, subtotalCents int64) error {
 	if !code.IsActive {
 		return ErrInactive
 	}
-	if now.Before(code.StartsAt) || !now.Before(code.EndsAt) {
+	if now.Before(code.StartsAt) {
+		return ErrNotStarted
+	}
+	if !now.Before(code.EndsAt) {
 		return ErrExpired
 	}
 	if code.MaxUses != nil && code.UsedCount >= *code.MaxUses {

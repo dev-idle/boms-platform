@@ -66,6 +66,7 @@ func TestWriteMapUsecaseError_mapsKnownErrors(t *testing.T) {
 		{name: "discount_code_not_found", err: domaindiscount.ErrNotFound, wantStatus: 404, wantCode: "discount_not_found"},
 		{name: "discount_code_exists", err: domaindiscount.ErrCodeExists, wantStatus: 409, wantCode: "code_exists"},
 		{name: "discount_inactive", err: domaindiscount.ErrInactive, wantStatus: 422, wantCode: "discount_inactive"},
+		{name: "discount_not_started", err: domaindiscount.ErrNotStarted, wantStatus: 422, wantCode: "discount_not_started"},
 		{name: "discount_expired", err: domaindiscount.ErrExpired, wantStatus: 422, wantCode: "discount_expired"},
 		{name: "cart_empty", err: domaincart.ErrEmpty, wantStatus: 422, wantCode: "cart_empty"},
 		{name: "product_unavailable", err: domaincart.ErrProductUnavailable, wantStatus: 422, wantCode: "product_unavailable"},

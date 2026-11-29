@@ -43,6 +43,25 @@ func TestComputeDiscountCents_fixedCapsAtSubtotal(t *testing.T) {
 	}
 }
 
+func TestValidateRedeemable_window(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 6, 8, 12, 0, 0, 0, time.UTC)
+	t.Run("not_started", func(t *testing.T) {
+		t.Parallel()
+		code := &domaindiscount.Code{IsActive: true, StartsAt: now.Add(time.Hour), EndsAt: now.Add(2 * time.Hour)}
+		if err := domaindiscount.ValidateRedeemable(code, now, 500); !errors.Is(err, domaindiscount.ErrNotStarted) {
+			t.Fatalf("ValidateRedeemable() = %v, want ErrNotStarted", err)
+		}
+	})
+	t.Run("expired", func(t *testing.T) {
+		t.Parallel()
+		code := &domaindiscount.Code{IsActive: true, StartsAt: now.Add(-2 * time.Hour), EndsAt: now}
+		if err := domaindiscount.ValidateRedeemable(code, now, 500); !errors.Is(err, domaindiscount.ErrExpired) {
+			t.Fatalf("ValidateRedeemable() = %v, want ErrExpired", err)
+		}
+	})
+}
+
 func TestValidateRedeemable_minOrder(t *testing.T) {
 	t.Parallel()
 	now := time.Date(2026, 6, 8, 12, 0, 0, 0, time.UTC)

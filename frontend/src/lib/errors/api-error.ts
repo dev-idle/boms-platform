@@ -28,6 +28,7 @@ export const ApiErrorCode = {
   CodeExists: "code_exists",
   DiscountNotFound: "discount_not_found",
   DiscountInactive: "discount_inactive",
+  DiscountNotStarted: "discount_not_started",
   DiscountExpired: "discount_expired",
   DiscountExhausted: "discount_exhausted",
   DiscountMinOrderNotMet: "discount_min_order_not_met",

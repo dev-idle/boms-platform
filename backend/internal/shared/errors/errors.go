@@ -90,6 +90,7 @@ var (
 	ErrCodeExists                   = New(http.StatusConflict, "code_exists", "Code already exists")
 	ErrDiscountNotFound             = New(http.StatusNotFound, "discount_not_found", "Discount code not found")
 	ErrDiscountInactive             = New(http.StatusUnprocessableEntity, "discount_inactive", "Discount code is inactive")
+	ErrDiscountNotStarted           = New(http.StatusUnprocessableEntity, "discount_not_started", "Discount code is not valid yet")
 	ErrDiscountExpired              = New(http.StatusUnprocessableEntity, "discount_expired", "Discount code has expired")
 	ErrDiscountExhausted            = New(http.StatusUnprocessableEntity, "discount_exhausted", "Discount code has no uses remaining")
 	ErrDiscountMinOrderNotMet       = New(http.StatusUnprocessableEntity, "discount_min_order_not_met", "Order subtotal does not meet the discount minimum")

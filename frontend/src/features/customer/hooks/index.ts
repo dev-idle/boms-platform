@@ -113,6 +113,7 @@ export function useRemoveCartItem() {
 const DISCOUNT_REFUSALS: ReadonlyMap<string, string> = new Map([
   [ApiErrorCode.DiscountNotFound, "This code is not valid"],
   [ApiErrorCode.DiscountInactive, "This code is not valid"],
+  [ApiErrorCode.DiscountNotStarted, "This code is not valid yet"],
   [ApiErrorCode.DiscountExpired, "This code has expired"],
   [ApiErrorCode.DiscountExhausted, "This code has been fully used"],
   [ApiErrorCode.DiscountMinOrderNotMet, "Your subtotal is below this code's minimum"],
